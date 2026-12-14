@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Імпро-Лаб — тренажер імпровізації</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://gleitz.github.io; img-src 'self' data: blob:; media-src 'self' blob: data:">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">🎸 Імпро‑Лаб</div>
+  <div class="seg" id="viewSeg"><button data-v="guitar">Гітара</button><button data-v="piano">Піано</button></div>
+  <label>Рівень <select id="level"></select></label><button class="q" data-help="levels">?</button>
+  <button id="btnMic" class="btn" title="Слухати інструмент через мікрофон">🎤 Мікрофон</button><button class="q" data-help="mic">?</button>
+  <span id="micNote" class="badge hidden"></span>
+  <span class="spacer"></span>
+  <span class="hint">Пробіл — старт/стоп · T — тап темпу · ←/→ — блоки</span>
+  <button id="btnGlossary" class="btn">📖 Довідник</button>
+</header>
+
+<section class="card" id="instCard">
+  <div class="row wrap" id="instOpts">
+    <span class="g-only row"><label>Стрій <select id="tuning"></select></label><button class="q" data-help="tuning">?</button>
+      <button class="btn sm" id="btnEditTuning">✎ Свій стрій</button>
+      <label class="chk"><input type="checkbox" id="flip"> Низька струна зверху</label>
+      <label class="chk"><input type="checkbox" id="lefty"> Шульга</label></span>
+    <span class="p-only row"><label>Діапазон <select id="pianoRange"></select></label></span>
+    <label>Підписи <select id="labels"></select></label><button class="q" data-help="labels">?</button>
+    <label class="chk"><input type="checkbox" id="showNext"> Наступний акорд пунктиром</label>
+    <span class="g-only row"><label>Зона <select id="zone"></select></label><button class="q" data-help="zone">?</button></span>
+  </div>
+  <div id="tuningEditor" class="row wrap hidden"></div>
+  <div id="instrument"></div>
+  <div id="legend" class="legend"></div>
+</section>
+
+<section class="card now" id="nowCard">
+  <div class="now-main"><div class="now-chord" id="nowChord">—</div><div class="now-sub" id="nowRoman"></div></div>
+  <div class="now-mid">
+    <div class="beats" id="beatDots"></div>
+    <div class="now-next">Далі: <b id="nowNext">—</b></div>
+  </div>
+  <div class="now-info"><div id="nowInfo"></div><div id="micStats" class="mic-stats hidden"></div></div>
+</section>
+
+<section class="card transport row wrap">
+  <button id="btnPlay" class="btn play">▶ Грати</button>
+  <button id="btnRewind" class="btn" title="Грати з вибраного блоку">⏯ з вибраного</button>
+  <span class="grp"><label>Темп <input type="number" id="bpm" min="30" max="300"></label><input type="range" id="bpmRange" min="30" max="300"><button id="btnTap" class="btn">Tap</button><button class="q" data-help="bpm">?</button><span id="bpmNow" class="badge hidden"></span></span>
+  <span class="grp"><label>Розмір <select id="meter"></select></label><button class="q" data-help="meter">?</button></span>
+  <span class="grp"><label class="chk"><input type="checkbox" id="clickOn"> Метроном</label><select id="clickSub"></select><label class="chk"><input type="checkbox" id="clickAccent"> акцент «1»</label></span>
+  <span class="grp"><label class="chk"><input type="checkbox" id="countIn"> Відлік</label><button class="q" data-help="countIn">?</button></span>
+  <span class="grp"><label class="chk"><input type="checkbox" id="loopOn"> Повтор</label> блоки <select id="loopFrom"></select>–<select id="loopTo"></select><button class="btn sm" id="btnLoopAll">усі</button><button class="q" data-help="loop">?</button></span>
+</section>
+
+<main class="grid">
+  <div class="col">
+    <section class="card" id="keyCard">
+      <div class="row wrap">
+        <label>Тональність <select id="key"></select></label><button class="q" data-help="key">?</button>
+        <label>Лад / гама <select id="scale"></select></label><button class="q" data-help="scale">?</button>
+        <label class="chk"><input type="checkbox" id="followKey"> акорди слідують за тональністю</label><button class="q" data-help="followKey">?</button>
+        <label>Підсвітка <select id="scaleMode"><option value="key">Гама тональності</option><option value="auto">Авто: лад під кожен акорд</option></select></label><button class="q" data-help="autoScale">?</button>
+      </div>
+      <div id="scaleDesc" class="desc"></div>
+    </section>
+    <section class="card" id="timelineCard">
+      <div class="row between"><h3>Послідовність <button class="q" data-help="blocks">?</button></h3>
+        <div class="row"><button class="btn sm" id="btnAddBlock">+ акорд</button><button class="btn sm" id="btnClear">Очистити</button></div></div>
+      <div class="progress"><div id="totalProgress"></div></div>
+      <div id="timeline" class="timeline"></div>
+      <div class="row wrap mt">
+        <input id="progText" class="grow" placeholder="Акорди: Am F C G  ·  | C | Am | F G |  ·  ii V I  ·  I7*4 IV7*2">
+        <button class="btn" id="btnApplyText">Замінити</button><button class="btn" id="btnAppendText">Додати в кінець</button><button class="q" data-help="textInput">?</button>
+      </div>
+      <div id="textErr" class="err"></div>
+    </section>
+    <section class="card" id="editorCard"></section>
+  </div>
+  <div class="col">
+    <section class="card">
+      <div class="tabs" id="tabs"><button data-t="sound">🔊 Звук</button><button data-t="learn">🎓 Навчання</button><button data-t="lib">🎼 Жанри й квадрати</button><button data-t="lick">🎯 Лік дня</button><button data-t="train">🏋 Тренер</button></div>
+      <div id="tab-sound" class="tab"></div>
+      <div id="tab-learn" class="tab"></div>
+      <div id="tab-lib" class="tab"></div>
+      <div id="tab-lick" class="tab"></div>
+      <div id="tab-train" class="tab"></div>
+    </section>
+  </div>
+</main>
+
+<div id="pop" class="pop hidden"></div>
+<div id="modal" class="modal hidden"><div class="modal-box">
+  <div class="row between"><h2>📖 Довідник</h2><button class="btn" id="btnCloseModal">✕</button></div>
+  <input id="glossSearch" placeholder="Пошук: лад, септима, блюз…" class="grow">
+  <div id="glossList"></div>
+</div></div>
+<input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+
+<script src="theory.js"></script>
+<script src="data.js"></script>
+<script src="genres.js"></script>
+<script src="lessons.js"></script>
+<script src="audio.js"></script>
+<script src="mic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

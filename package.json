@@ -1,0 +1,33 @@
+{
+  "name": "improlab",
+  "productName": "ImproLab",
+  "version": "0.2.0",
+  "description": "Імпро-Лаб — тренажер імпровізації: гриф/клавіші, жанрові квадрати, акомпанемент, шлях навчання з мікрофоном",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "build": {
+    "appId": "com.improlab.app",
+    "productName": "ImproLab",
+    "files": [
+      "index.html",
+      "style.css",
+      "*.js",
+      "electron/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable"
+    }
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
