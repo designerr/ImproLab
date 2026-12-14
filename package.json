@@ -1,7 +1,7 @@
 {
   "name": "improlab",
   "productName": "ImproLab",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Імпро-Лаб — тренажер імпровізації: гриф/клавіші, жанрові квадрати, акомпанемент, шлях навчання з мікрофоном",
   "main": "electron/main.js",
   "scripts": {

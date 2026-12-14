@@ -14,9 +14,10 @@ const Snd = {
     comp.attack.value = 0.003; comp.release.value = 0.2;
     comp.connect(ctx.destination);
     const master = ctx.createGain();
-    this.out = comp; this.buses.master = master;
-    this.buildRadio();
-    this.setRadio(!!state.radio);
+    this.buses.master = master;
+    this.buildSpace(comp);      // тремтіння + ревер → компресор
+    this.buildRadio();          // майстер → радіо → this.out (вхід «простору»)
+    this.setRadio(); this.setSpace();
     for (const k of BUS_NAMES) this.makeBus(k);
     // білий шум і «8-бітний» шум (sample & hold)
     const len = ctx.sampleRate;
@@ -36,30 +37,88 @@ const Snd = {
     this.applyVolumes();
     return ctx;
   },
-  // «Старе радіо»: смуговий фільтр + легке перевантаження + тріск
+  // ---------- «Простір»: тремтіння (wow/flutter) і ревер ----------
+  buildSpace(dest) {
+    const ctx = this.ctx;
+    this.out = ctx.createGain();
+    // тремтіння: коротка затримка, час якої «плаває» від двох повільних генераторів
+    const dl = ctx.createDelay(.1); dl.delayTime.value = .012;
+    this.wobble = [];
+    for (const [f, k] of [[.55, 1], [5.3, .25]]) {
+      const lfo = ctx.createOscillator(), g = ctx.createGain(); lfo.frequency.value = f; g.gain.value = 0;
+      lfo.connect(g).connect(dl.delayTime); lfo.start(); this.wobble.push([g, k]);
+    }
+    this.out.connect(dl);
+    this.revDry = ctx.createGain(); this.revWet = ctx.createGain(); this.revWet.gain.value = 0;
+    this.conv = ctx.createConvolver();
+    dl.connect(this.revDry).connect(dest);
+    dl.connect(this.conv).connect(this.revWet).connect(dest);
+    this.irCache = {}; this.curRoom = null;
+  },
+  // імпульсна характеристика приміщення, згенерована з шуму
+  makeIR(id) {
+    const r = ROOMS[id], ctx = this.ctx, sr = ctx.sampleRate, len = Math.floor(sr * (r.len + r.pre));
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch); let lp = 0;
+      const pre = Math.floor(r.pre * sr);
+      for (let i = pre; i < len; i++) {
+        const t = (i - pre) / sr, env = Math.exp(-t * 6.9 / r.len);
+        const damp = Math.min(.97, r.damp + t * r.darken);          // з часом відлуння темнішає
+        lp = lp * damp + (Math.random() * 2 - 1) * (1 - damp);
+        let v = (r.bright * (Math.random() * 2 - 1) + (1 - r.bright) * lp * 3) * env;
+        if (r.echo && Math.floor(t / r.echo) !== Math.floor((t - 1 / sr) / r.echo)) v += (Math.random() < .5 ? -1 : 1) * env * r.echoAmt; // флаттер-відлуння
+        d[i] = v;
+      }
+      for (let i = 0; i < Math.min(len, 64); i++) d[i] *= i / 64;
+    }
+    return buf;
+  },
+  setSpace() {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime, id = state.room || 'none', wet = id === 'none' ? 0 : (state.reverb ?? .3);
+    if (id !== 'none' && this.curRoom !== id) {
+      this.conv.buffer = this.irCache[id] || (this.irCache[id] = this.makeIR(id));
+      this.curRoom = id;
+    }
+    this.revWet.gain.setTargetAtTime(wet * 1.4, t, .05);
+    this.revDry.gain.setTargetAtTime(1 - wet * .5, t, .05);
+    const w = state.wobble ?? 0;
+    for (const [g, k] of this.wobble) g.gain.setTargetAtTime(w * .0035 * k, t, .1);
+  },
+  // «Старе радіо»: суміш чистого і «радійного» сигналу + тріск.
+  // Тріск іде через загальну гучність і фільтр радіо, і звучить лише під час гри.
   buildRadio() {
     const ctx = this.ctx;
     const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 320;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400;
-    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 5; pk.Q.value = .8;
+    const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1500; pk.gain.value = 4; pk.Q.value = .8;
     const ws = ctx.createWaveShaper(), curve = new Float32Array(1024);
-    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * 1.6) / Math.tanh(1.6); }
     ws.curve = curve;
-    hp.connect(pk).connect(lp).connect(ws).connect(this.out);
-    // тріск платівки/ефіру
-    const len = ctx.sampleRate * 2, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * .012 + (Math.random() < .0004 ? (Math.random() * 2 - 1) * .6 : 0);
+    this.dry = ctx.createGain(); this.wet = ctx.createGain(); this.wet.gain.value = 0;
+    this.buses.master.connect(this.dry).connect(this.out);
+    this.buses.master.connect(hp); hp.connect(pk).connect(lp).connect(ws).connect(this.wet).connect(this.out);
+    const len = ctx.sampleRate * 3, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * .02 + (Math.random() < .00015 ? (Math.random() * 2 - 1) * .25 : 0);
     const n = ctx.createBufferSource(); n.buffer = b; n.loop = true;
     this.crackle = ctx.createGain(); this.crackle.gain.value = 0;
-    n.connect(this.crackle).connect(this.out); n.start();
-    this.radioIn = hp;
+    n.connect(this.crackle).connect(this.buses.master); n.start();
+    this.crackleOn = false;
   },
-  setRadio(on) {
+  // сила ефекту 0..1 і гучність тріску 0..1 беруться зі state
+  setRadio() {
     if (!this.ctx) return;
-    const m = this.buses.master;
-    try { m.disconnect(); } catch (_) {}
-    m.connect(on ? this.radioIn : this.out);
-    this.crackle.gain.setTargetAtTime(on ? .5 : 0, this.ctx.currentTime, .05);
+    const t = this.ctx.currentTime, on = !!state.radio, a = on ? (state.radioAmt ?? .6) : 0;
+    this.wet.gain.setTargetAtTime(a, t, .05);
+    this.dry.gain.setTargetAtTime(1 - a, t, .05);
+    this.setCrackle(this.crackleOn);
+  },
+  setCrackle(active) {
+    if (!this.ctx) return;
+    this.crackleOn = active;
+    const v = active && state.radio ? volCurve(state.crackle ?? .15) * .5 : 0;
+    this.crackle.gain.setTargetAtTime(v, this.ctx.currentTime, .1);
   },
   resume() { this.init(); if (this.ctx.state !== 'running') this.ctx.resume(); },
   makeBus(k) {

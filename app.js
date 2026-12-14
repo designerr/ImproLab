@@ -35,7 +35,7 @@ const DEFAULT_STATE = {
   sel: 0, loop: { on: true, from: 0, to: 3 },
   trainer: { on: false, inc: 4, every: 2, unit: 'loops', max: 140 },
   level: 1, keepKey: false, saved: [], tab: 'learn', lickOffset: 0, lickView: false,
-  radio: false, followKey: true, micGate: .012, genre: 'retro',
+  radio: false, radioAmt: .6, crackle: .15, room: 'none', reverb: .3, wobble: 0, followKey: true, micGate: .012, genre: 'retro',
   gen: { mode: 'form', bars: 8, keyMode: 'current', rhythm: true, sound: true, spice: true },
   lessons: { done: {}, cur: 'l-root', free: false },
 };
@@ -93,11 +93,12 @@ function startPlay(fromIdx) {
   P.countIn = state.countIn ? eff(state.blocks[P.bi]).meter : 0;
   P.nextTime = Snd.ctx.currentTime + .08;
   P.timer = setInterval(() => { schedule(); visTick(); }, 25);
+  Snd.setCrackle(true);
   schedule();
   updatePlayBtn();
 }
 function stopPlay() {
-  clearInterval(P.timer); P.playing = false; P.curBlock = null; P.vq = []; P.vis = null; P.boost = 0;
+  clearInterval(P.timer); P.playing = false; Snd.setCrackle(false); P.curBlock = null; P.vq = []; P.vis = null; P.boost = 0;
   Snd.panic();
   $$('.bprog').forEach(e => e.style.width = '0');
   $('#totalProgress').style.width = '0';
@@ -640,7 +641,16 @@ function renderSoundTab() {
   row('Акорди', instSelect('chords'), 'soundfont');
   row('Бас', instSelect('bass'));
   row('Соло / клік по нотах', instSelect('lead'));
-  row('Ефект старого радіо', h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: state.radio, onchange: e => { state.radio = e.target.checked; Snd.init(); Snd.setRadio(state.radio); save(); } }), ' 📻 лампове радіо 40–50-х'), 'radio');
+  row('Ефект старого радіо', h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: state.radio, onchange: e => { state.radio = e.target.checked; Snd.init(); Snd.setRadio(); save(); } }), ' 📻 лампове радіо 40–50-х'), 'radio');
+  const pctSlider = (key, after) => { const v = h('span', { class: 'mut' }, Math.round(state[key] * 100) + '%');
+    return h('span', { class: 'row' }, h('input', { type: 'range', min: 0, max: 100, value: Math.round(state[key] * 100), style: 'flex:1',
+      oninput: e => { state[key] = e.target.value / 100; v.textContent = e.target.value + '%'; Snd.init(); after(); save(); } }), v); };
+  row('  └ сила ефекту', pctSlider('radioAmt', () => Snd.setRadio()));
+  row('  └ тріск ефіру', pctSlider('crackle', () => Snd.setCrackle(Snd.crackleOn)));
+  row('Простір (ревер)', h('select', { onchange: e => { state.room = e.target.value; Snd.init(); Snd.setSpace(); save(); } },
+    Object.entries(ROOMS).map(([k, v]) => opt(k, v.n, k === state.room))), 'space');
+  row('  └ вологість', pctSlider('reverb', () => Snd.setSpace()));
+  row('Тремтіння (природність)', pctSlider('wobble', () => Snd.setSpace()));
   row('GM-банк', h('select', { onchange: e => { state.sfBank = e.target.value; save(); ensureSF(); } }, SF_BANKS.map(([v, n]) => opt(v, n, v === state.sfBank))));
   el.append(h('h4', {}, 'Звуки'), f2, h('div', { id: 'sfStatus', class: 'desc' }, 'Синтезатори працюють офлайн. GM-інструменти завантажуються при виборі (кілька МБ).'));
   const f3 = h('div', { class: 'form' });
@@ -698,7 +708,7 @@ function applyGenreSound(g, form) {
   }
   if (o.sound) {
     Object.assign(state.inst, s.inst); state.kit = s.kit || 'synth';
-    state.radio = !!s.radio; Snd.init(); Snd.setRadio(state.radio); ensureSF();
+    state.radio = !!s.radio; Snd.init(); Snd.setRadio(); ensureSF();
   }
 }
 function loadGenerated(res, gid, key) {
@@ -878,7 +888,7 @@ function startLesson(l) {
   state.meterId = s.meter || '4/4'; state.click.sub = METERS[state.meterId].click;
   Object.assign(state, { drum: s.drum, comp: s.comp, bass: s.bass, bpm: s.bpm });
   if (s.labels) state.labels = s.labels;
-  state.radio = !!s.radio; Snd.init(); Snd.setRadio(state.radio);
+  state.radio = !!s.radio; Snd.init(); Snd.setRadio();
   const { out } = parseProgression(s.text);
   state.blocks = out; state.sel = 0; state.loop = { on: true, from: 0, to: out.length - 1 };
   state.lessons.cur = l.id; state.lessons.started = true; state.zone = '';
@@ -1006,6 +1016,7 @@ function playLick(lick) {
   });
   timers.push(setTimeout(() => { lickCur = -1; lickPlay = null; renderInstrument(); renderLickTab(); }, (Math.max(nt, bt) - ctx.currentTime) * 1000 + 150));
   lickPlay = { bus, timers };
+  Snd.setCrackle(true); timers.push(setTimeout(() => { if (!P.playing) Snd.setCrackle(false); }, (Math.max(nt, bt) - ctx.currentTime) * 1000 + 150));
   if (!state.lickView) { state.lickView = true; renderInstrument(); }
   renderLickTab();
 }
@@ -1013,7 +1024,7 @@ function stopLick() {
   if (!lickPlay) return;
   lickPlay.timers.forEach(clearTimeout);
   const bus = lickPlay.bus; bus.gain.setTargetAtTime(0, Snd.ctx.currentTime, .02); setTimeout(() => bus.disconnect(), 250);
-  lickPlay = null; lickCur = -1; renderInstrument();
+  lickPlay = null; lickCur = -1; if (!P.playing) Snd.setCrackle(false); renderInstrument();
 }
 function renderLickTab() {
   const el = $('#tab-lick'); if (state.tab !== 'lick') return; el.innerHTML = '';
