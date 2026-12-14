@@ -136,7 +136,7 @@ const PRESETS = [
   {g:'Фолк', n:'Фолк I–IV–I–V', p:'I IV I V', key:7, sc:'majPent', drum:'ballad', comp:'strum', bass:'rootfifth', bpm:100, d:'Біля багаття: прості акорди, мажорна пентатоніка.'},
   {g:'Фолк', n:'Вальс I–IV–V7–I', p:'I | IV | V7 | I', key:2, sc:'major', meter:'3/4', drum:'waltz', comp:'waltz', bass:'root', bpm:120, d:'Розмір 3/4: раз-два-три.'},
   {g:'Фолк', n:'Кельтський дорійський i–bVII', p:'i bVII i bVII', key:2, sc:'dorian', meter:'6/8', drum:'sixeight', comp:'arp68', bass:'rootfifth', bpm:100, d:'Ірландсько-шотландський звук: дорійський лад, 6/8.'},
-  {g:'Фолк', n:'Андалузька каденція i–bVII–bVI–V', p:'i bVII bVI V', key:9, sc:'harmMinor', drum:'ballad', comp:'strum', bass:'root', bpm:96, d:'Фламенко, циганські й українські народні мотиви. На V — G# з гармонічного мінору.'},
+  {g:'Фолк', n:'Андалузька каденція i–bVII–bVI–V', p:'i bVII bVI V', key:9, sc:'harmMinor', drum:'ballad', comp:'strum', bass:'root', bpm:96, d:'Фламенко та циганські мотиви. На V — G# з гармонічного мінору.'},
   {g:'Фанк/Соул', n:'Дорійський фанк-вамп i7–IV7', p:'i7 | i7 | IV7 | IV7', key:9, sc:'dorian', drum:'funk', comp:'funk', bass:'octave', bpm:100, d:'Два акорди — безмежний грув. Дорійський лад, ритм важливіший за ноти.'},
   {g:'Фанк/Соул', n:'Одноакордовий фанк (E9)', p:'I9*4', key:4, sc:'mixolydian', drum:'funk', comp:'funk', bass:'octave', bpm:104, d:'Один акорд на 4 такти: вчимося грати ритмом і динамікою.'},
   {g:'Фанк/Соул', n:'Неосоул ii9–V13–Imaj9', p:'ii9 | V13 | Imaj9 | Imaj9', key:3, sc:'major', mode:'auto', drum:'ballad', comp:'whole', bass:'root', bpm:76, d:'Розкішні розширені акорди: м’який R&B/неосоул.'},

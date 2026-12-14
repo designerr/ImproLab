@@ -113,14 +113,14 @@ const GENRES = {
     cadences: [['IV'], ['bVII', 'IV'], ['V']],
   },
   folk: {
-    n: 'Фолк (у т.ч. українські мотиви)', d: 'Від пісень біля багаття до кельтських і слов’янських мінорних ладів, андалузька каденція.',
+    n: 'Фолк', d: 'Від пісень біля багаття до кельтських мінорних ладів і андалузької каденції.',
     sound: { drum: 'ballad', comp: 'strum', bass: 'rootfifth', scale: 'majPent', mode: 'key', meter: '4/4', bpm: [80, 112], radio: false,
       inst: { chords: 'sf:acoustic_guitar_nylon', bass: 'sf:acoustic_bass', lead: 'sf:accordion' } },
     subs: ['relative', 'secDom'], split: .1,
     forms: [
       { n: 'Біля багаття I–IV–I–V', f: 'I, IV, I, V' }, { n: 'I–IV–V–I', f: 'I, IV, V, I' },
       { n: 'Мінорна пісня i–iv–V–i', f: 'i, iv, V, i', sc: 'harmMinor' },
-      { n: 'Мінорне коло (слов’янський мотив)', f: 'i, iv, bVII, bIII, iv, V, i, V', sc: 'harmMinor' },
+      { n: 'Мінорне коло (гармонічний мінор)', f: 'i, iv, bVII, bIII, iv, V, i, V', sc: 'harmMinor' },
       { n: 'Кельтський дорійський', f: 'i, bVII, i, bVII', sc: 'dorian', meter: '6/8', drum: 'sixeight', comp: 'arp68' },
       { n: 'Андалузька каденція', f: 'i, bVII, bVI, V', sc: 'harmMinor' },
       { n: 'Вальс', f: 'I, IV, V7, I', meter: '3/4', drum: 'waltz', comp: 'waltz', bass: 'root' },
